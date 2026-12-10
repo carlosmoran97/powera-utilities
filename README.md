@@ -1,18 +1,18 @@
 # PowerA Utilities
 
-Utilidad de barra de menús escrita en Swift para el mando inalámbrico PowerA estilo GameCube. Cuando el mando se conecta por Bluetooth y aparece como **Lic Pro Controller**, la app fija la luz del jugador 1. El punto del ícono se rellena cuando el mando confirma el cambio.
+A Swift menu bar utility for the PowerA wireless GameCube-style controller. When macOS detects it over Bluetooth as **Lic Pro Controller**, the app sets the Player 1 light to stay on. The dot in the menu bar icon fills in when the controller confirms the change.
 
-## Compilar y abrir
+## Build and run
 
-Requiere macOS 13 o posterior y las herramientas de línea de comandos de Xcode.
+Requires macOS 13 or later and the Xcode Command Line Tools.
 
 ```sh
 ./build.sh
 open "dist/PowerA Utilities.app"
 ```
 
-La compilación genera los íconos y firma la app localmente. Para conservarla, puedes mover **PowerA Utilities.app** a Aplicaciones.
+The build generates the icons and signs the app locally. You can move **PowerA Utilities.app** to your Applications folder.
 
-## Usar
+## Use
 
-Abre la app y conecta el mando desde los ajustes de Bluetooth. La app aplica el cambio también si el mando ya está conectado. Pulsa el ícono de la barra de menús para ver el estado de la conexión y las cuatro luces en el panel. Puedes repetir el ajuste con **Volver a fijar la luz**.
+Open the app and connect the controller in Bluetooth settings. The app also applies the setting if the controller is already connected. Click the menu bar icon to see the connection status and the four controller LEDs. Use **Set Player 1 Light** to apply the setting again.

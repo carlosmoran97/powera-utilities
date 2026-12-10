@@ -19,21 +19,21 @@ enum PowerAPanelState: Equatable {
 
     var status: String {
         switch self {
-        case .waiting: "Conecta el mando por Bluetooth"
-        case .applying: "Esperando confirmación…"
-        case .fixed: "Luz del jugador 1 confirmada"
-        case .permissionRequired: "Permiso de entrada necesario"
-        case .unconfirmed: "El mando no confirmó la luz"
+        case .waiting: "Connect your controller via Bluetooth"
+        case .applying: "Waiting for confirmation…"
+        case .fixed: "Player 1 light confirmed"
+        case .permissionRequired: "Input Monitoring permission required"
+        case .unconfirmed: "The controller did not confirm the light"
         }
     }
 
     var action: (title: String, symbol: String) {
         switch self {
-        case .waiting: ("Abrir Bluetooth", "antenna.radiowaves.left.and.right")
-        case .applying: ("Fijando luz…", "arrow.clockwise")
-        case .fixed: ("Volver a fijar la luz", "arrow.clockwise")
-        case .permissionRequired: ("Abrir permisos de entrada", "lock")
-        case .unconfirmed: ("Reintentar", "arrow.clockwise")
+        case .waiting: ("Open Bluetooth Settings", "antenna.radiowaves.left.and.right")
+        case .applying: ("Setting light…", "arrow.clockwise")
+        case .fixed: ("Set Player 1 Light", "arrow.clockwise")
+        case .permissionRequired: ("Open Input Monitoring Settings", "lock")
+        case .unconfirmed: ("Retry", "arrow.clockwise")
         }
     }
 }
@@ -107,7 +107,7 @@ struct PowerAPanel: View {
                     .fill(state == .waiting ? secondary : lime)
                     .frame(width: 6, height: 6)
                     .accessibilityHidden(true)
-                Text(state == .waiting ? "Sin conexión" : "Conectado")
+                Text(state == .waiting ? "Disconnected" : "Connected")
                     .font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(state == .waiting ? secondary : lime)
@@ -119,7 +119,7 @@ struct PowerAPanel: View {
 
     private var indicators: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Indicadores del mando")
+            Text("Controller LEDs")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(secondary)
 
@@ -199,15 +199,15 @@ struct PowerAPanel: View {
     private var footer: some View {
         HStack {
             if state == .permissionRequired {
-                Button("Ya di permiso. Reintentar", action: onRetry)
+                Button("Retry after granting access", action: onRetry)
                     .buttonStyle(.plain)
                     .foregroundStyle(lime)
             } else {
-                Text("Ajuste automático mientras esté abierta")
+                Text("Applies automatically while open")
                     .foregroundStyle(secondary)
             }
             Spacer(minLength: 8)
-            Button("Salir", action: onQuit)
+            Button("Quit", action: onQuit)
                 .buttonStyle(.plain)
                 .keyboardShortcut("q", modifiers: .command)
                 .foregroundStyle(primary)
