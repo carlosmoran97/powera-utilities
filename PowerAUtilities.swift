@@ -1,21 +1,17 @@
 import AppKit
 import IOKit.hidsystem
 import ServiceManagement
+import SwiftUI
 
 @main
 @MainActor
-final class PowerAUtilities: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class PowerAUtilities: NSObject, NSApplicationDelegate {
     private let monitor = PowerAControllerMonitor()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let popover = NSPopover()
+    private let panelModel = PowerAPanelModel()
     private let idleIcon = PowerAUtilities.menuIcon(named: "PowerAMenuIdle", fallback: "gamecontroller")
     private let fixedIcon = PowerAUtilities.menuIcon(named: "PowerAMenuFixed", fallback: "gamecontroller.fill")
-    private let status = NSMenuItem(title: "Esperando el mando PowerA…", action: nil, keyEquivalent: "")
-    private let apply = NSMenuItem(
-        title: "Fijar luz del jugador 1", action: #selector(applyLight), keyEquivalent: ""
-    )
-    private let permissions = NSMenuItem(
-        title: "Abrir permisos de entrada…", action: #selector(openInputPermissions), keyEquivalent: ""
-    )
 
     static func main() {
         let application = NSApplication.shared
@@ -26,55 +22,74 @@ final class PowerAUtilities: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let menu = NSMenu()
-        menu.delegate = self
-        menu.autoenablesItems = false
-        let name = NSMenuItem(title: "PowerA Utilities", action: nil, keyEquivalent: "")
-        name.isEnabled = false
-        status.isEnabled = false
-        for item in [name, status, .separator(), apply, permissions, .separator()] {
-            menu.addItem(item)
-        }
-        for item in [apply, permissions] { item.target = self }
-        let quit = NSMenuItem(title: "Salir de PowerA Utilities", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
-        menu.addItem(quit)
-        statusItem.menu = menu
+        let panel = PowerAPanel(
+            model: panelModel,
+            onAction: { [weak self] in self?.performPanelAction() },
+            onRetry: { [weak self] in self?.monitor.applyLight() },
+            onQuit: { NSApp.terminate(nil) }
+        )
+        let hosting = NSHostingController(rootView: panel)
+        hosting.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hosting
+        popover.contentSize = hosting.sizeThatFits(in: NSSize(width: PowerAPanel.width, height: .greatestFiniteMagnitude))
+        popover.behavior = .transient
+
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(togglePanel)
         statusItem.button?.setAccessibilityLabel("PowerA Utilities")
 
-        monitor.onChange = { [weak self] in self?.refreshMenu() }
-        refreshMenu()
+        monitor.onChange = { [weak self] in self?.refreshPanel() }
+        refreshPanel()
         monitor.start()
         removePreviousLoginItem()
+        DispatchQueue.main.async { [weak self] in self?.showPanel() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         monitor.stop()
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        refreshMenu()
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showPanel()
+        return false
     }
 
-    private func refreshMenu() {
-        let states = monitor.states
-        let fixing = states.contains(.applying)
-        if states.isEmpty {
-            status.title = "Esperando el mando PowerA…"
-        } else if fixing {
-            status.title = "Fijando la luz del jugador 1…"
-        } else if states.contains(.permissionRequired) {
-            status.title = "Permiso de entrada necesario"
-        } else if states.contains(.unconfirmed) {
-            status.title = "El mando no confirmó la luz"
+    @objc private func togglePanel() {
+        if popover.isShown {
+            popover.performClose(nil)
         } else {
-            status.title = "Jugador 1 · Luz fija"
+            showPanel()
         }
+    }
 
-        apply.isEnabled = !states.isEmpty && !fixing
-        permissions.isHidden = !states.contains(.permissionRequired)
+    private func showPanel() {
+        guard !popover.isShown, let button = statusItem.button, button.window != nil else { return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    private func refreshPanel() {
+        let states = monitor.states
+        let state = PowerAPanelState(states: states)
+        if panelModel.state != state {
+            panelModel.state = state
+        }
         statusItem.button?.image = states.contains(.fixed) ? fixedIcon : idleIcon
-        statusItem.button?.toolTip = "PowerA Utilities — \(status.title)"
+        statusItem.button?.toolTip = "PowerA Utilities — \(state.status)"
+    }
+
+    private func performPanelAction() {
+        switch panelModel.state {
+        case .waiting:
+            if let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+                NSWorkspace.shared.open(url)
+            }
+        case .permissionRequired:
+            openInputPermissions()
+        case .fixed, .unconfirmed:
+            monitor.applyLight()
+        case .applying:
+            break
+        }
     }
 
     private static func menuIcon(named name: String, fallback: String) -> NSImage? {
@@ -86,11 +101,7 @@ final class PowerAUtilities: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return icon
     }
 
-    @objc private func applyLight() {
-        monitor.applyLight()
-    }
-
-    @objc private func openInputPermissions() {
+    private func openInputPermissions() {
         if IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) {
             monitor.applyLight()
         } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {

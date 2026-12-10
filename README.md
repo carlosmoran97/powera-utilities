@@ -15,4 +15,4 @@ La compilación genera los íconos y firma la app localmente. Para conservarla, 
 
 ## Usar
 
-Abre la app y conecta el mando desde los ajustes de Bluetooth. La app aplica el cambio también si el mando ya está conectado. Puedes repetir el ajuste desde **Fijar luz del jugador 1** en la barra de menús.
+Abre la app y conecta el mando desde los ajustes de Bluetooth. La app aplica el cambio también si el mando ya está conectado. Pulsa el ícono de la barra de menús para ver el estado de la conexión y las cuatro luces en el panel. Puedes repetir el ajuste con **Volver a fijar la luz**.
